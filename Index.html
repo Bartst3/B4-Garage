@@ -1,0 +1,1005 @@
+```html
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>B4 Racing Team — Garage 1/8</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            carbon: '#0b0c0e',
+            paddock: '#131519',
+            bench: '#1a1d24',
+            line: '#282c36',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b0c0e;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-carbon text-zinc-100 antialiased selection:bg-zinc-700 selection:text-white">
+
+  <!-- En-tête fixe -->
+  <header class="sticky top-0 z-30 bg-carbon/95 backdrop-blur border-b border-line">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-white text-carbon flex items-center justify-center font-extrabold tracking-tighter text-base shrink-0 shadow-sm">
+          B4
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">B4 Racing Team</h1>
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-line shrink-0">1/8</span>
+          </div>
+          <p class="text-xs text-zinc-400 truncate">Garage 1/8 • Steve • Sauvegarde auto</p>
+        </div>
+      </div>
+
+      <button
+        id="btn-backup"
+        type="button"
+        class="px-3 py-2 rounded-xl bg-bench hover:bg-zinc-800 active:scale-[0.98] border border-line text-xs font-medium text-zinc-200 transition flex items-center gap-1.5 shrink-0"
+        title="Exporter, importer ou réinitialiser vos données"
+      >
+        <svg class="w-4 h-4 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+        <span>JSON</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast non bloquant -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Contenu principal -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 pt-4 pb-28">
+
+    <!-- ONGLET 1 : SETUP -->
+    <section id="tab-setup" class="space-y-4">
+      <div class="bg-paddock border border-line rounded-2xl p-4 space-y-3">
+        <div>
+          <h2 class="text-base font-bold text-white">Setup actuel (Huiles)</h2>
+          <p class="text-xs text-zinc-400">Modifications sauvegardées automatiquement</p>
+        </div>
+
+        <div>
+          <label for="setup-select" class="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold mb-1.5">
+            Buggy sélectionné
+          </label>
+          <select
+            id="setup-select"
+            class="w-full rounded-xl bg-bench border border-line px-3.5 py-2.5 text-sm font-medium text-white focus:outline-none focus:border-white"
+          ></select>
+        </div>
+
+        <div id="setup-chips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Uniquement la fiche du buggy sélectionné (aucune vue d'ensemble) -->
+      <div id="setup-editor-card" class="bg-paddock border border-line rounded-2xl p-4 sm:p-5 space-y-4"></div>
+    </section>
+
+    <!-- ONGLET 2 : ENTRETIEN -->
+    <section id="tab-maintenance" class="hidden space-y-4">
+      <div class="bg-paddock border border-line rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">Journal d'entretien</h2>
+            <p class="text-xs text-zinc-400">Interventions & diagnostics à surveiller</p>
+          </div>
+          <button
+            id="btn-open-maintenance-modal"
+            type="button"
+            class="px-3.5 py-2.5 rounded-xl bg-white text-carbon hover:bg-zinc-200 active:scale-[0.98] text-xs font-bold transition shrink-0"
+          >
+            + Ajouter
+          </button>
+        </div>
+
+        <div>
+          <label for="maintenance-filter" class="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold mb-1.5">
+            Filtrer par buggy
+          </label>
+          <select
+            id="maintenance-filter"
+            class="w-full rounded-xl bg-bench border border-line px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-white"
+          ></select>
+        </div>
+      </div>
+
+      <div id="maintenance-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ONGLET 3 : PIÈCES -->
+    <section id="tab-parts" class="hidden space-y-4">
+      <div class="bg-paddock border border-line rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">Pièces & Tests d'usure</h2>
+            <p class="text-xs text-zinc-400">Comparatif origine vs copies</p>
+          </div>
+          <button
+            id="btn-open-part-modal"
+            type="button"
+            class="px-3.5 py-2.5 rounded-xl bg-white text-carbon hover:bg-zinc-200 active:scale-[0.98] text-xs font-bold transition shrink-0"
+          >
+            + Ajouter
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-xl bg-bench border border-line p-3">
+            <div class="text-[11px] uppercase tracking-wider text-zinc-400">À vérifier</div>
+            <div id="parts-pending-count" class="text-2xl font-extrabold text-amber-400 tabular-nums mt-0.5">0</div>
+          </div>
+          <div class="rounded-xl bg-bench border border-line p-3">
+            <div class="text-[11px] uppercase tracking-wider text-zinc-400">Total suivies</div>
+            <div id="parts-total-count" class="text-2xl font-extrabold text-white tabular-nums mt-0.5">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="parts-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ONGLET 4 : NITRO -->
+    <section id="tab-nitro" class="hidden space-y-4">
+      <div class="bg-paddock border border-line rounded-2xl p-4 space-y-3">
+        <div>
+          <h2 class="text-base font-bold text-white">Compteur Nitro</h2>
+          <p class="text-xs text-zinc-400">Référence réservoir : 125 ml (8 tanks = 1,00 L)</p>
+        </div>
+
+        <div id="nitro-totals" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- Ajout manuel (litres ou ml) -->
+      <div class="bg-paddock border border-line rounded-2xl p-4 space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Ajout manuel (litres ou ml)</h3>
+        <form id="form-nitro-log" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label for="nitro-date" class="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold mb-1">Date</label>
+              <input id="nitro-date" type="text" required class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white" />
+            </div>
+            <div>
+              <label for="nitro-amount" class="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold mb-1">Quantité</label>
+              <input id="nitro-amount" type="number" step="any" min="0.001" required value="2" class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white tabular-nums focus:outline-none focus:border-white" />
+            </div>
+            <div>
+              <label for="nitro-unit" class="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold mb-1">Unité</label>
+              <select id="nitro-unit" class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white">
+                <option value="L" selected>Litres (L)</option>
+                <option value="ml">Millilitres (ml)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="nitro-buggy" class="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold mb-1">Moteur / Buggy thermique</label>
+            <select id="nitro-buggy" class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white">
+              <option value="Kyosho MP11 Nitro (Steve)">Kyosho MP11 Nitro (Steve) — O.S. Max B21</option>
+              <option value="Kyosho MP10 TKI2 Nitro (Leny)">Kyosho MP10 TKI2 Nitro (Leny) — Nitro</option>
+            </select>
+          </div>
+          <div>
+            <label for="nitro-track" class="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold mb-1">Piste / Note</label>
+            <input id="nitro-track" type="text" placeholder="Ex. Course régionale / 2 L en course" class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white focus:outline-none focus:border-white" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-white text-carbon font-bold text-sm hover:bg-zinc-200 active:scale-[0.99] transition">
+            Enregistrer l'entrée
+          </button>
+        </form>
+      </div>
+
+      <!-- Historique Nitro -->
+      <div class="bg-paddock border border-line rounded-2xl p-4 space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Historique des entrées</h3>
+        <div id="nitro-history" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Barre de navigation fixe en bas -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-carbon/95 backdrop-blur border-t border-line">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 px-1 py-1.5">
+      <button data-nav="setup" type="button" class="nav-btn flex flex-col items-center justify-center py-2 rounded-xl text-white bg-bench font-semibold transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+        <span class="text-[11px]">Setup</span>
+      </button>
+      <button data-nav="maintenance" type="button" class="nav-btn flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-[11px]">Entretien</span>
+      </button>
+      <button data-nav="parts" type="button" class="nav-btn flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        </svg>
+        <span class="text-[11px]">Pièces</span>
+      </button>
+      <button data-nav="nitro" type="button" class="nav-btn flex flex-col items-center justify-center py-2 rounded-xl text-zinc-400 hover:text-zinc-200 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+        </svg>
+        <span class="text-[11px]">Nitro</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modale générique -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 bg-black/75 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="modal-panel" class="w-full sm:max-w-lg bg-paddock border border-line rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-line flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold text-white">Titre</h3>
+        <button id="modal-close" type="button" class="w-8 h-8 rounded-lg bg-bench text-zinc-300 hover:text-white flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'b4_racing_garage_v2_steve';
+    const TANK_LITERS = 0.125; // 1 réservoir = 125 ml
+
+    const NITRO_BUGGIES = [
+      { name: 'Kyosho MP11 Nitro (Steve)', engine: 'O.S. Max B21' },
+      { name: 'Kyosho MP10 TKI2 Nitro (Leny)', engine: 'Nitro (prévu Leny 2027)' }
+    ];
+
+    const DEFAULT_STATE = {
+      activeTab: 'setup',
+      selectedBuggy: 'Kyosho MP10E (Steve)',
+      maintenanceFilter: 'ALL',
+      setups: [
+        {
+          name: 'Kyosho MP11 Nitro (Steve)',
+          category: 'Nitro (O.S. Max B21)',
+          diffFront: '',
+          diffRear: '',
+          diffCenter: '',
+          shockFront: '',
+          shockRear: '',
+          updatedAt: '14.12.2026',
+          comment: ''
+        },
+        {
+          name: 'Kyosho MP10 TKI2 Nitro (Leny)',
+          category: 'Nitro (prévu Leny 2027)',
+          diffFront: '',
+          diffRear: '',
+          diffCenter: '',
+          shockFront: '',
+          shockRear: '',
+          updatedAt: '',
+          comment: ''
+        },
+        {
+          name: 'Kyosho MP10E (Steve)',
+          category: 'Électrique Course',
+          diffFront: "7'000 cSt (Ultimate)",
+          diffRear: "5'000 cSt (Ultimate)",
+          diffCenter: "7'000 cSt (Ultimate)",
+          shockFront: '550 cSt (Hudy)',
+          shockRear: '450 cSt (Hudy)',
+          updatedAt: '27.12.2026',
+          comment: ''
+        },
+        {
+          name: 'Kyosho MP10E (Leny)',
+          category: 'Électrique Course',
+          diffFront: '',
+          diffRear: '',
+          diffCenter: '',
+          shockFront: '',
+          shockRear: '',
+          updatedAt: '',
+          comment: ''
+        },
+        {
+          name: 'Kyosho MP7.5 (Tom)',
+          category: 'Électrique 4S',
+          diffFront: '',
+          diffRear: '',
+          diffCenter: '',
+          shockFront: '',
+          shockRear: '',
+          updatedAt: '',
+          comment: ''
+        },
+        {
+          name: 'Kyosho MP7.5 (Hugo)',
+          category: 'Électrique 2S',
+          diffFront: '',
+          diffRear: '',
+          diffCenter: '',
+          shockFront: '',
+          shockRear: '',
+          updatedAt: '',
+          comment: ''
+        }
+      ],
+      maintenance: [
+        {
+          id: 'm-1',
+          date: '27.12.2026',
+          buggy: 'Kyosho MP10E (Steve)',
+          action: 'Amortos AV — remplacement O-rings',
+          note: "Tiges d'origine laissées en place. Si gras au printemps -> changer les tiges AV."
+        },
+        {
+          id: 'm-2',
+          date: '14.12.2026',
+          buggy: 'Kyosho MP11 Nitro (Steve)',
+          action: 'Teardown complet & réglage',
+          note: 'Châssis vérifié, erreurs de montage corrigées, setup perso configuré.'
+        }
+      ],
+      parts: [
+        {
+          id: 'p-1',
+          buggy: 'Kyosho MP10E (Leny)',
+          part: 'Sorties de diff AV',
+          source: 'AliExpress (5.-)',
+          date: '02.2026',
+          status: 'À vérifier fin saison 2027'
+        },
+        {
+          id: 'p-2',
+          buggy: 'Kyosho MP10E (Steve)',
+          part: 'Sorties de diff AV',
+          source: 'Origine Kyosho',
+          date: '02.2026',
+          status: 'À vérifier fin saison 2027'
+        }
+      ],
+      nitroLogs: []
+    };
+
+    let state = loadState();
+
+    // --- Utilitaires ---
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefault();
+        const parsed = JSON.parse(raw);
+        return { ...cloneDefault(), ...parsed };
+      } catch {
+        return cloneDefault();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        showToast('Erreur de sauvegarde locale', 'error');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function todayFormatted() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      return `${dd}.${mm}.${d.getFullYear()}`;
+    }
+
+    function formatLiters(liters) {
+      const n = Number(liters || 0);
+      if (n === 0) return '0.000';
+      return n.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') || '0';
+    }
+
+    function showToast(msg, type = 'ok') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl text-xs font-semibold border shadow-lg text-center transition-opacity duration-300 ${
+        type === 'error'
+          ? 'bg-rose-950/95 border-rose-700 text-rose-100'
+          : 'bg-zinc-900/95 border-zinc-700 text-white'
+      }`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2000);
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    // --- Navigation ---
+    function switchTab(tab) {
+      state.activeTab = tab;
+      saveState();
+      ['setup', 'maintenance', 'parts', 'nitro'].forEach((id) => {
+        document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.nav === tab;
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-bench', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('text-zinc-400', !active);
+      });
+      renderAll();
+    }
+
+    // --- Rendu Setup ---
+    function renderSetupField(label, field, value, placeholder) {
+      return `
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold mb-1">${label}</label>
+          <input
+            type="text"
+            data-setup-field="${field}"
+            value="${escapeHtml(value || '')}"
+            placeholder="${escapeHtml(placeholder)}"
+            class="w-full rounded-xl bg-bench border border-line px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white"
+          />
+        </div>
+      `;
+    }
+
+    function renderSetup() {
+      const select = document.getElementById('setup-select');
+      const chips = document.getElementById('setup-chips');
+      const editor = document.getElementById('setup-editor-card');
+
+      let active = state.setups.find((s) => s.name === state.selectedBuggy) || state.setups[0];
+      state.selectedBuggy = active.name;
+
+      select.innerHTML = state.setups
+        .map((s) => `<option value="${escapeHtml(s.name)}" ${s.name === active.name ? 'selected' : ''}>${escapeHtml(s.name)}</option>`)
+        .join('');
+
+      chips.innerHTML = state.setups
+        .map((s) => {
+          const shortLabel = s.name.replace('Kyosho ', '');
+          const isActive = s.name === active.name;
+          return `<button type="button" data-chip="${escapeHtml(s.name)}" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+            isActive ? 'bg-white text-carbon border-white font-bold' : 'bg-bench text-zinc-300 border-line'
+          }">${escapeHtml(shortLabel)}</button>`;
+        })
+        .join('');
+
+      editor.innerHTML = `
+        <div class="flex items-start justify-between gap-3 pb-3 border-b border-line">
+          <div>
+            <h3 class="text-lg font-bold text-white leading-tight">${escapeHtml(active.name)}</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">${escapeHtml(active.category || '')}</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${renderSetupField('Diff avant', 'diffFront', active.diffFront, "Ex. 7'000 cSt (Ultimate)")}
+          ${renderSetupField('Diff arrière', 'diffRear', active.diffRear, "Ex. 5'000 cSt (Ultimate)")}
+          ${renderSetupField('Diff centre', 'diffCenter', active.diffCenter, "Ex. 7'000 cSt (Ultimate)")}
+          ${renderSetupField('Amortisseurs avant', 'shockFront', active.shockFront, 'Ex. 550 cSt (Hudy)')}
+          ${renderSetupField('Amortisseurs arrière', 'shockRear', active.shockRear, 'Ex. 450 cSt (Hudy)')}
+          ${renderSetupField('Modifié le', 'updatedAt', active.updatedAt, 'JJ.MM.AAAA')}
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] uppercase tracking-wider text-zinc-400 font-semibold mb-1">Commentaire</label>
+            <textarea
+              data-setup-field="comment"
+              rows="3"
+              placeholder="Infos libres (pistons, ressorts, ressentis, remarques...)"
+              class="w-full rounded-xl bg-bench border border-line px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-white"
+            >${escapeHtml(active.comment || '')}</textarea>
+          </div>
+        </div>
+      `;
+
+      editor.querySelectorAll('[data-setup-field]').forEach((input) => {
+        input.addEventListener('change', (e) => {
+          const field = e.target.dataset.setupField;
+          active[field] = e.target.value.trim();
+          if (field !== 'updatedAt') {
+            active.updatedAt = todayFormatted();
+          }
+          saveState();
+          renderSetup();
+          showToast('Setup enregistré');
+        });
+      });
+    }
+
+    // --- Rendu Entretien ---
+    function renderMaintenance() {
+      const filterEl = document.getElementById('maintenance-filter');
+      const listEl = document.getElementById('maintenance-list');
+
+      filterEl.innerHTML =
+        `<option value="ALL" ${state.maintenanceFilter === 'ALL' ? 'selected' : ''}>Tous les buggies</option>` +
+        state.setups.map((s) => `<option value="${escapeHtml(s.name)}" ${state.maintenanceFilter === s.name ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
+
+      const items = state.maintenance.filter((m) => state.maintenanceFilter === 'ALL' || m.buggy === state.maintenanceFilter);
+      if (!items.length) {
+        listEl.innerHTML = `<div class="bg-paddock border border-line rounded-2xl p-6 text-center text-sm text-zinc-400">Aucune entrée pour ce filtre.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items
+        .map((m) => `
+          <article class="bg-paddock border border-line rounded-2xl p-4 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-bench border border-line text-zinc-200 tabular-nums">${escapeHtml(m.date)}</span>
+                  <span class="text-xs font-semibold text-zinc-300 truncate">${escapeHtml(m.buggy)}</span>
+                </div>
+                <h3 class="text-sm font-bold text-white mt-1.5">${escapeHtml(m.action)}</h3>
+              </div>
+              <button type="button" data-delete-maintenance="${m.id}" class="text-xs text-zinc-500 hover:text-rose-400 px-2 py-1 rounded-lg shrink-0">Suppr.</button>
+            </div>
+            ${m.note ? `<p class="text-xs text-zinc-300 bg-bench/80 border border-line/80 rounded-xl p-3 leading-relaxed">${escapeHtml(m.note)}</p>` : ''}
+          </article>
+        `)
+        .join('');
+    }
+
+    // --- Rendu Pièces ---
+    function renderParts() {
+      const pending = state.parts.filter((p) => /à vérifier/i.test(p.status)).length;
+      document.getElementById('parts-pending-count').textContent = pending;
+      document.getElementById('parts-total-count').textContent = state.parts.length;
+
+      const listEl = document.getElementById('parts-list');
+      if (!state.parts.length) {
+        listEl.innerHTML = `<div class="bg-paddock border border-line rounded-2xl p-6 text-center text-sm text-zinc-400">Aucune pièce suivie pour le moment.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = state.parts
+        .map((p) => {
+          const isPending = /à vérifier/i.test(p.status);
+          return `
+            <article class="bg-paddock border border-line rounded-2xl p-4 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs text-zinc-400 font-medium">${escapeHtml(p.buggy)} • <span class="tabular-nums">${escapeHtml(p.date)}</span></div>
+                  <h3 class="text-sm font-bold text-white mt-0.5">${escapeHtml(p.part)}</h3>
+                </div>
+                <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border shrink-0 ${
+                  isPending ? 'bg-amber-500/10 text-amber-300 border-amber-500/30' : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                }">${escapeHtml(p.status)}</span>
+              </div>
+              <div class="flex items-center justify-between text-xs text-zinc-300 pt-1 border-t border-line/60 gap-2">
+                <span class="truncate">Provenance : <strong class="text-white">${escapeHtml(p.source)}</strong></span>
+                <div class="flex items-center gap-3 shrink-0">
+                  <button type="button" data-edit-part="${p.id}" class="text-zinc-300 hover:text-white underline underline-offset-2">Bilan</button>
+                  <button type="button" data-delete-part="${p.id}" class="text-zinc-500 hover:text-rose-400">Suppr.</button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    // --- Rendu Nitro ---
+    function renderNitro() {
+      const totalsEl = document.getElementById('nitro-totals');
+      totalsEl.innerHTML = NITRO_BUGGIES.map((b) => {
+        const totalLiters = state.nitroLogs
+          .filter((l) => l.buggy === b.name)
+          .reduce((sum, l) => sum + Number(l.liters || 0), 0);
+        const tanks = totalLiters / TANK_LITERS;
+        const tanksFormatted = Number.isInteger(tanks) ? String(tanks) : tanks.toFixed(1);
+
+        return `
+          <div class="rounded-2xl bg-bench border border-line p-4 space-y-3">
+            <div>
+              <div class="text-xs font-semibold text-zinc-300 truncate">${escapeHtml(b.name)}</div>
+              <div class="text-[11px] text-zinc-500 truncate">${escapeHtml(b.engine)}</div>
+              <div class="flex items-baseline gap-2 mt-1.5">
+                <span class="text-3xl font-extrabold text-white tabular-nums">${totalLiters.toFixed(3)}</span>
+                <span class="text-sm font-semibold text-zinc-400">L</span>
+                <span class="text-xs font-semibold text-amber-300 tabular-nums ml-auto">${tanksFormatted} réservoirs</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              data-quick-tank="${escapeHtml(b.name)}"
+              class="w-full py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-xs font-bold text-carbon transition active:scale-[0.98]"
+            >
+              +1 réservoir (125 ml)
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const historyEl = document.getElementById('nitro-history');
+      if (!state.nitroLogs.length) {
+        historyEl.innerHTML = `<div class="text-center text-xs text-zinc-500 py-4">Aucune entrée enregistrée. Utilisez le bouton +1 réservoir (125 ml) ou le formulaire manuel.</div>`;
+        return;
+      }
+
+      historyEl.innerHTML = state.nitroLogs
+        .map((l) => {
+          const tanks = Number(l.liters || 0) / TANK_LITERS;
+          return `
+            <div class="flex items-center justify-between gap-3 rounded-xl bg-bench border border-line px-3.5 py-2.5">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-[11px] font-bold text-zinc-300 tabular-nums">${escapeHtml(l.date)}</span>
+                  <span class="text-xs font-semibold text-white truncate">${escapeHtml(l.buggy)}</span>
+                </div>
+                <div class="text-xs text-zinc-400 truncate">${escapeHtml(l.track || 'Entrée manuelle')}</div>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <div class="text-right">
+                  <div class="text-sm font-extrabold text-white tabular-nums">+${formatLiters(l.liters)} L</div>
+                  <div class="text-[10px] text-zinc-400 tabular-nums">${tanks.toFixed(1)} rés.</div>
+                </div>
+                <button type="button" data-delete-nitro="${l.id}" class="text-xs text-zinc-500 hover:text-rose-400">Suppr.</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderAll() {
+      renderSetup();
+      renderMaintenance();
+      renderParts();
+      renderNitro();
+    }
+
+    // --- Modales ---
+    function openMaintenanceModal() {
+      openModal(
+        'Nouvelle intervention',
+        `
+          <form id="form-maintenance" class="space-y-3">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Date</label>
+              <input name="date" required value="${todayFormatted()}" class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Buggy</label>
+              <select name="buggy" class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white">
+                ${state.setups.map((s) => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Intervention</label>
+              <input name="action" required placeholder="Ex. Amortos AV — remplacement O-rings" class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Note / Diagnostic à suivre</label>
+              <textarea name="note" rows="3" placeholder="Ex. Si fuite au printemps -> changer les tiges AV." class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white"></textarea>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-white text-carbon font-bold text-sm">Enregistrer</button>
+          </form>
+        `
+      );
+      document.getElementById('form-maintenance').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.maintenance.unshift({
+          id: `m-${Date.now()}`,
+          date: fd.get('date').trim(),
+          buggy: fd.get('buggy'),
+          action: fd.get('action').trim(),
+          note: fd.get('note').trim()
+        });
+        saveState();
+        renderMaintenance();
+        closeModal();
+        showToast('Intervention ajoutée');
+      });
+    }
+
+    function openPartModal() {
+      openModal(
+        'Ajouter une pièce testée',
+        `
+          <form id="form-part" class="space-y-3">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Buggy</label>
+              <select name="buggy" class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white">
+                ${state.setups.map((s) => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Pièce montée</label>
+              <input name="part" required placeholder="Ex. Sorties de diff AV" class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Provenance / Prix</label>
+                <input name="source" required placeholder="Ex. AliExpress (5.-)" class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Date pose</label>
+                <input name="date" required value="02.2026" class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Bilan / Usure</label>
+              <input name="status" value="À vérifier fin saison 2027" class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-white text-carbon font-bold text-sm">Ajouter</button>
+          </form>
+        `
+      );
+      document.getElementById('form-part').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.parts.unshift({
+          id: `p-${Date.now()}`,
+          buggy: fd.get('buggy'),
+          part: fd.get('part').trim(),
+          source: fd.get('source').trim(),
+          date: fd.get('date').trim(),
+          status: fd.get('status').trim() || 'À vérifier'
+        });
+        saveState();
+        renderParts();
+        closeModal();
+        showToast('Pièce ajoutée');
+      });
+    }
+
+    function openBackupModal() {
+      openModal(
+        'Sauvegarde JSON',
+        `
+          <div class="space-y-4">
+            <p class="text-xs text-zinc-400 leading-relaxed">
+              Vos données sont enregistrées automatiquement dans le navigateur de ce smartphone. Exportez-les en JSON pour garder une copie de secours.
+            </p>
+            <button id="btn-export-json" type="button" class="w-full py-3 rounded-xl bg-white text-carbon font-bold text-sm hover:bg-zinc-200 transition">
+              Exporter un fichier JSON
+            </button>
+            <div class="pt-3 border-t border-line space-y-2">
+              <label class="block text-xs font-semibold text-zinc-300">Importer un export JSON</label>
+              <textarea id="import-json-area" rows="5" placeholder="Collez ici le contenu JSON..." class="w-full rounded-xl bg-bench border border-line p-3 text-xs text-white font-mono"></textarea>
+              <button id="btn-apply-import" type="button" class="w-full py-2.5 rounded-xl bg-bench border border-line hover:bg-zinc-800 text-white font-semibold text-xs transition">
+                Importer les données
+              </button>
+            </div>
+            <div class="pt-3 border-t border-line flex items-center justify-between">
+              <span class="text-xs text-zinc-400">Revenir aux données d'origine</span>
+              <button id="btn-reset-all" type="button" class="px-3 py-1.5 rounded-lg bg-rose-950 border border-rose-800 text-rose-200 text-xs font-semibold hover:bg-rose-900">
+                Réinitialiser
+              </button>
+            </div>
+          </div>
+        `
+      );
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `b4-garage-1-8-${todayFormatted().replace(/\./g, '-')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Export JSON téléchargé');
+      });
+
+      document.getElementById('btn-apply-import').addEventListener('click', () => {
+        try {
+          const parsed = JSON.parse(document.getElementById('import-json-area').value.trim());
+          state = { ...cloneDefault(), ...parsed };
+          saveState();
+          renderAll();
+          closeModal();
+          showToast('Données importées');
+        } catch {
+          showToast('JSON invalide', 'error');
+        }
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        state = cloneDefault();
+        saveState();
+        renderAll();
+        closeModal();
+        showToast('Données réinitialisées');
+      });
+    }
+
+    // --- Écouteurs globaux ---
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.nav));
+    });
+
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    });
+
+    document.getElementById('btn-backup').addEventListener('click', openBackupModal);
+
+    // Setup
+    document.getElementById('setup-select').addEventListener('change', (e) => {
+      state.selectedBuggy = e.target.value;
+      saveState();
+      renderSetup();
+    });
+
+    document.getElementById('setup-chips').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-chip]');
+      if (!chip) return;
+      state.selectedBuggy = chip.dataset.chip;
+      saveState();
+      renderSetup();
+    });
+
+    // Entretien
+    document.getElementById('btn-open-maintenance-modal').addEventListener('click', openMaintenanceModal);
+    document.getElementById('maintenance-filter').addEventListener('change', (e) => {
+      state.maintenanceFilter = e.target.value;
+      saveState();
+      renderMaintenance();
+    });
+    document.getElementById('maintenance-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-delete-maintenance]');
+      if (!btn) return;
+      state.maintenance = state.maintenance.filter((m) => m.id !== btn.dataset.deleteMaintenance);
+      saveState();
+      renderMaintenance();
+      showToast('Entrée supprimée');
+    });
+
+    // Pièces
+    document.getElementById('btn-open-part-modal').addEventListener('click', openPartModal);
+    document.getElementById('parts-list').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-delete-part]');
+      if (del) {
+        state.parts = state.parts.filter((p) => p.id !== del.dataset.deletePart);
+        saveState();
+        renderParts();
+        showToast('Pièce supprimée');
+        return;
+      }
+      const edit = e.target.closest('[data-edit-part]');
+      if (edit) {
+        const part = state.parts.find((p) => p.id === edit.dataset.editPart);
+        if (!part) return;
+        openModal(
+          'Mettre à jour le bilan',
+          `
+            <form id="form-part-status" class="space-y-3">
+              <div class="text-xs text-zinc-400">${escapeHtml(part.buggy)} — <strong class="text-white">${escapeHtml(part.part)}</strong> (${escapeHtml(part.source)})</div>
+              <input name="status" required value="${escapeHtml(part.status)}" class="w-full rounded-xl bg-bench border border-line px-3 py-2.5 text-sm text-white" />
+              <button type="submit" class="w-full py-3 rounded-xl bg-white text-carbon font-bold text-sm">Enregistrer le bilan</button>
+            </form>
+          `
+        );
+        document.getElementById('form-part-status').addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          part.status = new FormData(ev.target).get('status').trim();
+          saveState();
+          renderParts();
+          closeModal();
+          showToast('Bilan mis à jour');
+        });
+      }
+    });
+
+    // Nitro
+    document.getElementById('nitro-date').value = todayFormatted();
+
+    document.getElementById('nitro-totals').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-quick-tank]');
+      if (!btn) return;
+      const buggy = btn.dataset.quickTank;
+      state.nitroLogs.unshift({
+        id: `n-${Date.now()}`,
+        date: todayFormatted(),
+        buggy,
+        track: '1 réservoir (125 ml)',
+        liters: TANK_LITERS
+      });
+      saveState();
+      renderNitro();
+      showToast('+1 réservoir (125 ml) ajouté');
+    });
+
+    document.getElementById('form-nitro-log').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const date = document.getElementById('nitro-date').value.trim() || todayFormatted();
+      const rawAmount = parseFloat(document.getElementById('nitro-amount').value);
+      const unit = document.getElementById('nitro-unit').value;
+      const buggy = document.getElementById('nitro-buggy').value;
+      const track = document.getElementById('nitro-track').value.trim();
+      if (!rawAmount || rawAmount <= 0) return;
+
+      const liters = unit === 'ml' ? rawAmount / 1000 : rawAmount;
+      const labelAmount = unit === 'ml' ? `${rawAmount} ml` : `${formatLiters(rawAmount)} L`;
+
+      state.nitroLogs.unshift({
+        id: `n-${Date.now()}`,
+        date,
+        buggy,
+        track: track || `Ajout manuel (${labelAmount})`,
+        liters
+      });
+      document.getElementById('nitro-track').value = '';
+      saveState();
+      renderNitro();
+      showToast(`+${labelAmount} enregistré`);
+    });
+
+    document.getElementById('nitro-history').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-delete-nitro]');
+      if (!del) return;
+      state.nitroLogs = state.nitroLogs.filter((l) => l.id !== del.dataset.deleteNitro);
+      saveState();
+      renderNitro();
+      showToast('Entrée supprimée');
+    });
+
+    // Initialisation
+    switchTab(state.activeTab || 'setup');
+  </script>
+</body>
+</html>
+```
